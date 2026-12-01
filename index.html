@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1d2947">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="힌트 짝꿍">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<title>힌트 짝꿍</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Gowun+Dodum&family=Jua&display=swap" rel="stylesheet">
+<style>
+/* 낮에는 모눈 공책, 밤에는 칠판. 위에는 몽당연필 캐릭터, 가운데는 대화, 아래는 커다란 말하기 버튼. */
+:root {
+  --paper: #f3f6fb;
+  --grid: #d5dfee;
+  --surface: #ffffff;
+  --ink: #1d2947;
+  --ink-soft: #5b6887;
+  --marker: #ffd84a;
+  --marker-ink: #3a2e00;
+  --tutor: #1f8a6b;
+  --tutor-soft: #e3f4ee;
+  --line: #c3cfe3;
+  --warn: #b4441f;
+  --eraser: #f29aa8;
+  --band: #9fb0c8;
+  --wood: #ecd0a8;
+  --face: #2a2140;
+  --font-display: "Jua", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+  --font-body: "Gowun Dodum", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --paper: #15231e;
+    --grid: #1e3129;
+    --surface: #1d2f28;
+    --ink: #ecf3ee;
+    --ink-soft: #a5b9ae;
+    --marker: #f4cf4e;
+    --marker-ink: #2b2200;
+    --tutor: #7fd6b6;
+    --tutor-soft: #233c33;
+    --line: #36503f;
+    --warn: #ff9d7a;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --paper: #15231e;
+  --grid: #1e3129;
+  --surface: #1d2f28;
+  --ink: #ecf3ee;
+  --ink-soft: #a5b9ae;
+  --marker: #f4cf4e;
+  --marker-ink: #2b2200;
+  --tutor: #7fd6b6;
+  --tutor-soft: #233c33;
+  --line: #36503f;
+  --warn: #ff9d7a;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body {
+  background-color: var(--paper);
+  background-image:
+    linear-gradient(var(--grid) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+  background-size: 24px 24px;
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: 17px;
+  line-height: 1.65;
+}
+button, input { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 3px solid var(--tutor); outline-offset: 2px; }
+[hidden] { display: none !important; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+
+.app {
+  height: 100%;
+  max-width: 760px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  padding: env(safe-area-inset-top) max(16px, env(safe-area-inset-right)) env(safe-area-inset-bottom) max(16px, env(safe-area-inset-left));
+}
+
+/* 어른이 하는 연결 */
+.setup {
+  position: fixed; inset: 0; z-index: 10;
+  display: grid; place-items: center; padding: 16px;
+  background: color-mix(in srgb, var(--paper) 82%, transparent);
+  backdrop-filter: blur(3px);
+}
+.setup .card {
+  width: 100%; max-width: 460px; max-height: 100%; overflow-y: auto;
+  padding: 22px; border: 2px solid var(--ink); border-radius: 18px;
+  background: var(--surface);
+  display: flex; flex-direction: column; gap: 12px;
+}
+.setup h2 { font-family: var(--font-display); font-weight: 400; font-size: 24px; line-height: 1.25; margin: 0; }
+.setup p { margin: 0; font-size: 15px; }
+.setup ol { margin: 0; padding-left: 20px; font-size: 15px; }
+.setup a { color: var(--tutor); }
+.setup input {
+  width: 100%; height: 48px; padding: 0 14px;
+  border: 2px solid var(--ink); border-radius: 12px; background: var(--paper);
+}
+.setup .btns { display: flex; gap: 8px; flex-wrap: wrap; }
+.setup .btns .send { height: 46px; }
+.setup .msg-line { min-height: 1.5em; color: var(--warn); }
+.setup .small { color: var(--ink-soft); font-size: 14px; }
+
+/* 머리말 */
+.top { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 12px 0 6px; }
+.top h1 {
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: 26px;
+  line-height: 1.1;
+  margin: 0 auto 0 0;
+  padding: 0 4px;
+  background: linear-gradient(transparent 58%, var(--marker) 58%, var(--marker) 92%, transparent 92%);
+}
+:root[data-theme="dark"] .top h1 { background: none; color: var(--marker); }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .top h1 { background: none; color: var(--marker); }
+}
+.tools { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.seg { display: flex; border: 1.5px solid var(--ink); border-radius: 10px; overflow: hidden; }
+.seg button {
+  height: 40px; padding: 0 14px; border: 0; background: var(--surface);
+  font-family: var(--font-display); font-size: 16px;
+}
+.seg button + button { border-left: 1.5px solid var(--ink); }
+.seg button[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
+.ghost {
+  height: 40px; padding: 0 12px;
+  border: 1.5px solid var(--line); border-radius: 10px;
+  background: var(--surface); font-size: 15px;
+}
+.ghost[aria-pressed="true"] { border-color: var(--tutor); color: var(--tutor); }
+
+.notice {
+  margin: 0 0 6px; padding: 10px 14px;
+  border-left: 5px solid var(--warn);
+  background: var(--surface);
+  border-radius: 0 10px 10px 0;
+  font-size: 15px;
+}
+
+/* 캐릭터 무대 */
+.stage { display: flex; align-items: center; gap: 14px; padding: 2px 0 8px; }
+.buddy { flex: none; width: 118px; height: 130px; overflow: visible; }
+.mood { min-width: 0; }
+.mood strong { display: block; font-family: var(--font-display); font-weight: 400; font-size: 21px; line-height: 1.3; }
+.mood span { display: block; color: var(--ink-soft); font-size: 15px; overflow-wrap: anywhere; }
+
+.buddy .body { transform-origin: 100px 210px; animation: sway 4s ease-in-out infinite; }
+.buddy .eye { transform-box: fill-box; transform-origin: center; animation: blink 4.6s infinite; }
+.buddy .talk, .buddy .wave, .buddy .dots { opacity: 0; }
+.buddy .wave { fill: none; stroke: var(--tutor); stroke-width: 5; stroke-linecap: round; }
+.buddy .dots circle { fill: var(--ink-soft); }
+.buddy .talk { transform-box: fill-box; transform-origin: center; }
+
+.stage[data-state="listening"] .wave { animation: wave 1.1s ease-in-out infinite; }
+.stage[data-state="listening"] .wave.w2 { animation-delay: .25s; }
+.stage[data-state="listening"] .body { animation: lean 1.6s ease-in-out infinite; }
+.stage[data-state="thinking"] .dots { opacity: 1; }
+.stage[data-state="thinking"] .dots circle { animation: dot 1.2s ease-in-out infinite; }
+.stage[data-state="thinking"] .dots circle:nth-child(2) { animation-delay: .2s; }
+.stage[data-state="thinking"] .dots circle:nth-child(3) { animation-delay: .4s; }
+.stage[data-state="thinking"] .pupil { transform: translate(2px, -3px); }
+.stage[data-state="speaking"] .smile { opacity: 0; }
+.stage[data-state="speaking"] .talk { opacity: 1; animation: talk .38s ease-in-out infinite; }
+.stage[data-state="speaking"] .body { animation: bob .76s ease-in-out infinite; }
+
+@keyframes sway { 50% { transform: rotate(2.5deg); } 0%, 100% { transform: rotate(-2.5deg); } }
+@keyframes lean { 50% { transform: rotate(5deg) translateY(-2px); } 0%, 100% { transform: rotate(3deg); } }
+@keyframes bob { 50% { transform: translateY(-4px); } }
+@keyframes blink { 0%, 94%, 100% { transform: scaleY(1); } 97% { transform: scaleY(.1); } }
+@keyframes talk { 0%, 100% { transform: scaleY(.35); } 50% { transform: scaleY(1); } }
+@keyframes wave { 0%, 100% { opacity: .15; } 50% { opacity: 1; } }
+@keyframes dot { 0%, 100% { opacity: .25; } 50% { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) {
+  .buddy .body, .buddy .eye, .buddy .talk, .buddy .wave, .buddy .dots circle { animation: none !important; }
+  .stage[data-state="listening"] .wave { opacity: 1; }
+}
+
+/* 대화 */
+.chat {
+  flex: 1; min-height: 0; overflow-y: auto;
+  display: flex; flex-direction: column; gap: 12px;
+  padding: 10px 2px 14px;
+  border-top: 1.5px dashed var(--line);
+  scroll-behavior: smooth;
+}
+@media (prefers-reduced-motion: reduce) { .chat { scroll-behavior: auto; } }
+.msg { display: flex; flex-direction: column; gap: 4px; max-width: 88%; }
+.msg .who { font-family: var(--font-display); font-size: 14px; color: var(--ink-soft); }
+.msg .bubble { padding: 12px 16px; border-radius: 16px; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 18px; }
+.msg.kid { align-self: flex-end; align-items: flex-end; }
+.msg.kid .bubble { background: var(--marker); color: var(--marker-ink); border-bottom-right-radius: 4px; }
+.msg.kid img {
+  display: block; max-width: 100%; max-height: 240px;
+  border-radius: 10px; margin-bottom: 8px; border: 2px solid var(--marker-ink);
+}
+.msg.tutor { align-self: flex-start; }
+.msg.tutor .who { color: var(--tutor); }
+.msg.tutor .bubble {
+  background: var(--surface);
+  border: 1.5px solid var(--line);
+  border-left: 5px solid var(--tutor);
+  border-bottom-left-radius: 4px;
+}
+.msg.tutor.pending .bubble { color: var(--ink-soft); }
+.msg.tutor.failed .bubble { border-left-color: var(--warn); }
+.msg .row { display: flex; gap: 8px; flex-wrap: wrap; }
+.mini {
+  display: inline-flex; align-items: center; gap: 6px;
+  min-height: 34px; padding: 0 12px;
+  border: 1.5px solid var(--line); border-radius: 999px;
+  background: var(--surface); font-size: 14px;
+}
+.mini svg { width: 16px; height: 16px; }
+.mini.on { border-color: var(--tutor); color: var(--tutor); background: var(--tutor-soft); }
+
+/* 설명 그림 */
+.art {
+  margin: 0; width: 360px; max-width: 100%;
+  padding: 10px 12px 12px;
+  background: var(--surface);
+  border: 1.5px solid var(--line);
+  border-radius: 14px;
+}
+.art figcaption { font-family: var(--font-display); font-size: 16px; color: var(--tutor); margin-bottom: 4px; }
+.art svg { display: block; width: 100%; height: auto; }
+.art .ln { stroke: var(--ink); stroke-width: 2; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.art .ln.acc { stroke: var(--tutor); stroke-width: 2.5; }
+.art .accf { fill: var(--tutor); }
+.art .inkf { fill: var(--ink); }
+.art .dot { fill: var(--marker); stroke: var(--ink); stroke-width: 1.5; }
+.art .box { fill: none; stroke: var(--line); stroke-width: 1.5; stroke-dasharray: 4 3; }
+.art .cell { fill: var(--surface); stroke: var(--ink); stroke-width: 1.5; stroke-linejoin: round; }
+.art .cell.on { fill: var(--marker); }
+.art .x { stroke: var(--warn); stroke-width: 2.5; fill: none; stroke-linecap: round; }
+.art .tx { fill: var(--ink); font-family: var(--font-body); font-size: 12px; }
+.art .tx.onm { fill: var(--marker-ink); }
+.art .tx.big { font-family: var(--font-display); font-size: 14px; }
+.art .pop { animation: pop .3s ease-out both; }
+@keyframes pop { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .art .pop { animation: none; } }
+
+/* 빠른 말 + 힌트 단계 */
+.quick { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 8px 0 2px; border-top: 1.5px dashed var(--line); }
+.chip {
+  min-height: 40px; padding: 0 14px;
+  border: 1.5px solid var(--ink); border-radius: 999px;
+  background: var(--surface); font-size: 16px;
+}
+button:disabled { opacity: .45; cursor: default; }
+.meter { margin-left: auto; display: flex; align-items: center; gap: 6px; font-size: 14px; color: var(--ink-soft); }
+.meter i { width: 12px; height: 12px; border-radius: 50%; border: 1.5px solid var(--tutor); display: inline-block; }
+.meter i.fill { background: var(--tutor); }
+
+/* 말하기 버튼 줄 */
+.voice { display: flex; align-items: center; justify-content: center; gap: 22px; padding: 8px 0 4px; }
+.side {
+  width: 58px; height: 58px; display: grid; place-items: center;
+  border: 2px solid var(--ink); border-radius: 50%; background: var(--surface);
+}
+.side svg { width: 26px; height: 26px; }
+.side[aria-pressed="true"] { background: var(--tutor-soft); border-color: var(--tutor); color: var(--tutor); }
+.talkbtn {
+  width: 92px; height: 92px; display: grid; place-items: center;
+  border: 0; border-radius: 50%;
+  background: var(--tutor); color: var(--paper);
+  box-shadow: 0 5px 0 var(--ink);
+}
+.talkbtn svg { width: 42px; height: 42px; }
+.talkbtn:active { transform: translateY(3px); box-shadow: 0 2px 0 var(--ink); }
+.talkbtn.live { background: var(--warn); animation: pulse 1.2s ease-in-out infinite; }
+@keyframes pulse { 0%, 100% { box-shadow: 0 5px 0 var(--ink), 0 0 0 0 var(--warn); } 50% { box-shadow: 0 5px 0 var(--ink), 0 0 0 12px transparent; } }
+@media (prefers-reduced-motion: reduce) { .talkbtn.live { animation: none; } }
+.voicehint { margin: 0; text-align: center; font-family: var(--font-display); font-size: 16px; color: var(--ink-soft); padding-bottom: 10px; }
+
+/* 글로 쓰기 */
+.composer { display: flex; align-items: center; gap: 8px; padding: 0 0 14px; }
+.composer input[type="text"] {
+  flex: 1; min-width: 0; height: 50px; padding: 0 16px;
+  border: 2px solid var(--ink); border-radius: 25px; background: var(--surface);
+}
+.composer input[type="text"]::placeholder { color: var(--ink-soft); }
+.send {
+  flex: none; height: 50px; padding: 0 20px;
+  border: 2px solid var(--ink); border-radius: 25px;
+  background: var(--ink); color: var(--paper);
+  font-family: var(--font-display); font-size: 18px;
+}
+@media (max-width: 420px) {
+  .buddy { width: 92px; height: 102px; }
+  .mood strong { font-size: 19px; }
+  .msg { max-width: 94%; }
+  .meter { margin-left: 0; }
+  .voice { gap: 16px; }
+}
+@media (max-height: 640px) {
+  .buddy { width: 76px; height: 84px; }
+  .talkbtn { width: 76px; height: 76px; }
+}
+</style>
+</head>
+<body>
+<div class="setup" id="setup" role="dialog" aria-modal="true" aria-labelledby="setupTitle" hidden>
+  <form class="card" id="keyForm" autocomplete="off">
+    <h2 id="setupTitle">어른이 먼저 연결해 주세요</h2>
+    <p>몽당이는 Claude API로 생각해요. 이 기기에서 처음 한 번만 API 키를 넣으면 돼요.</p>
+    <ol>
+      <li><a href="https://platform.claude.com/" target="_blank" rel="noopener">Claude Console</a>(platform.claude.com)에 로그인해요.</li>
+      <li>API 키를 새로 만들고, 사용 한도를 낮게 정해 두세요.</li>
+      <li>아래 칸에 붙여 넣고 연결하기를 눌러요.</li>
+    </ol>
+    <label class="sr" for="keyInput">API 키</label>
+    <input id="keyInput" type="password" placeholder="sk-ant-..." autocapitalize="off" autocorrect="off" spellcheck="false">
+    <p class="msg-line" id="keyMsg" role="status"></p>
+    <div class="btns">
+      <button class="send" id="keySave" type="submit">연결하기</button>
+      <button class="ghost" id="keyOff" type="button" hidden>연결 끊기</button>
+      <button class="ghost" id="keyClose" type="button" hidden>닫기</button>
+    </div>
+    <p class="small">키는 이 기기에만 저장되고, Claude에 질문을 보낼 때만 쓰여요. 사용량은 Max 요금제의 월간 API 크레딧이나 Console 잔액에서 빠져요.</p>
+    <p class="small">홈 화면에 넣기: 안드로이드 크롬은 메뉴에서 "앱 설치", 아이패드 사파리는 공유 버튼에서 "홈 화면에 추가"를 눌러요.</p>
+  </form>
+</div>
+
+<div class="app">
+  <header class="top">
+    <h1>힌트 짝꿍</h1>
+    <div class="tools">
+      <div class="seg" role="group" aria-label="학년 고르기">
+        <button type="button" data-grade="2" aria-pressed="true">2학년</button>
+        <button type="button" data-grade="4" aria-pressed="false">4학년</button>
+      </div>
+      <button class="ghost" id="autoread" type="button" aria-pressed="true" hidden>소리 켜짐</button>
+      <button class="ghost" id="reset" type="button">새 문제</button>
+      <button class="ghost" id="install" type="button" hidden>앱으로 설치</button>
+      <button class="ghost" id="settings" type="button">연결</button>
+    </div>
+  </header>
+
+  <p class="notice" id="notice" role="status" hidden></p>
+
+  <section class="stage" id="stage" data-state="idle">
+    <svg class="buddy" viewBox="0 0 200 220" aria-hidden="true">
+      <path class="wave" d="M34 84 q-14 22 0 44"/>
+      <path class="wave w2" d="M16 72 q-22 34 0 68"/>
+      <path class="wave" d="M166 84 q14 22 0 44"/>
+      <path class="wave w2" d="M184 72 q22 34 0 68"/>
+      <g class="dots"><circle cx="150" cy="22" r="5"/><circle cx="166" cy="12" r="6"/><circle cx="184" cy="4" r="7"/></g>
+      <g class="body">
+        <path d="M58 152 L142 152 L112 204 Q100 216 88 204 Z" fill="var(--wood)"/>
+        <path d="M91 198 L109 198 L104 208 Q100 213 96 208 Z" fill="var(--face)"/>
+        <rect x="56" y="58" width="88" height="98" rx="10" fill="var(--marker)"/>
+        <rect x="62" y="16" width="76" height="36" rx="15" fill="var(--eraser)"/>
+        <rect x="54" y="44" width="92" height="18" rx="5" fill="var(--band)"/>
+        <path d="M56 112 q-20 8 -24 -12" fill="none" stroke="var(--face)" stroke-width="5" stroke-linecap="round"/>
+        <path d="M144 112 q20 8 24 -12" fill="none" stroke="var(--face)" stroke-width="5" stroke-linecap="round"/>
+        <circle cx="72" cy="116" r="7" fill="var(--eraser)" opacity=".7"/>
+        <circle cx="128" cy="116" r="7" fill="var(--eraser)" opacity=".7"/>
+        <g class="eye"><circle cx="82" cy="98" r="8" fill="var(--face)"/><circle class="pupil" cx="84.500" cy="95.500" r="2.800" fill="#fff"/></g>
+        <g class="eye"><circle cx="118" cy="98" r="8" fill="var(--face)"/><circle class="pupil" cx="120.500" cy="95.500" r="2.800" fill="#fff"/></g>
+        <path class="smile" d="M90 118 q10 10 20 0" fill="none" stroke="var(--face)" stroke-width="4" stroke-linecap="round"/>
+        <ellipse class="talk" cx="100" cy="123" rx="9" ry="8" fill="var(--face)"/>
+      </g>
+    </svg>
+    <div class="mood" aria-live="polite">
+      <strong id="moodTitle">안녕하세요, 몽당이예요</strong>
+      <span id="moodText">초록 버튼을 누르고 문제를 말해 보세요</span>
+    </div>
+  </section>
+
+  <main class="chat" id="chat">
+    <div class="msg tutor">
+      <span class="who">몽당이</span>
+      <div class="bubble">무슨 문제가 궁금해요? 말로 읽어 줘도 되고, 사진으로 찍어서 보여 줘도 돼요. 답은 알려 주지 않지만, 스스로 찾을 수 있게 옆에서 힌트를 줄게요.</div>
+      <div class="row"></div>
+    </div>
+  </main>
+
+  <div class="quick">
+    <button class="chip" type="button" data-hint="1" data-say="힌트를 조금 더 주세요.">힌트 하나 더</button>
+    <button class="chip" type="button" data-say="잘 모르겠어요. 더 쉽게 설명해 주세요.">잘 모르겠어</button>
+    <button class="chip" type="button" data-say="그림을 그려서 설명해 주세요.">그림으로 보여 줘</button>
+    <button class="chip" type="button" id="again" hidden>다시 들려줘</button>
+    <span class="meter" id="meter" aria-label="힌트 단계 1 / 3">힌트 단계 <i class="fill"></i><i></i><i></i></span>
+  </div>
+
+  <div class="voice">
+    <input class="sr" id="photo" type="file" accept="image/*" capture="environment" tabindex="-1">
+    <button class="side" id="cam" type="button" aria-label="문제 사진 찍기" title="문제 사진 찍기">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>
+    </button>
+    <button class="talkbtn" id="mic" type="button" aria-label="눌러서 말하기" hidden>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>
+    </button>
+    <button class="side" id="keys" type="button" aria-label="글로 쓰기" title="글로 쓰기" aria-pressed="true">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="18" height="12" rx="2"/><path d="M7 10h.01M11 10h.01M15 10h.01M8 14h8"/></svg>
+    </button>
+  </div>
+  <p class="voicehint" id="voicehint" hidden>눌러서 말하기</p>
+
+  <form class="composer" id="form" autocomplete="off">
+    <label class="sr" for="text">질문 쓰기</label>
+    <input id="text" type="text" placeholder="문제나 궁금한 점을 써 보세요" enterkeyhint="send">
+    <button class="send" id="send" type="submit">보내기</button>
+  </form>
+</div>
+
+<script src="app.js"></script>
+</body>
+</html>
